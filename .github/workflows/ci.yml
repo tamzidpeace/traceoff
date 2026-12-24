@@ -12,25 +12,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Run unit and component tests
-        run: npx vitest run
+        run: pnpm test
 
       - name: Build for root path
-        run: npm run build
+        run: pnpm run build
 
       - name: Build for GitHub Pages subpath
         env:
           VITE_BASE_PATH: /traceoff/app/
-        run: npm run build
+        run: pnpm run build
