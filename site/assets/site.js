@@ -41,4 +41,23 @@
       if (target) selectShot(target);
     });
   });
+
+  if ('serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistrations === 'function') {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => {
+        regs.forEach((reg) => {
+          try {
+            if (new URL(reg.scope).pathname === '/traceoff/') {
+              reg.unregister();
+            }
+          } catch {
+            // Ignore malformed scope URLs.
+          }
+        });
+      })
+      .catch(() => {
+        // Ignore service worker lookup errors.
+      });
+  }
 })();
