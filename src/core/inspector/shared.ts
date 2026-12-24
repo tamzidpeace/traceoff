@@ -2,12 +2,43 @@ import type { MetadataCategory, MetadataField, RiskLevel } from '../types';
 
 const LOCATION_KEY_RE =
   /(gps|latitude|longitude|altitude|location|city|country|sublocation|state|province)/i;
+const AI_KEY_SUBSTR_RE =
+  /(c2pa|jumbf|digitalsourcetype|ai_generated|aigenerated|generativeai)/i;
+const AI_EXACT_BASE_KEYS = new Set([
+  'parameters',
+  'prompt',
+  'workflow',
+  'negative_prompt',
+  'negativeprompt',
+  'sd-metadata',
+  'invokeai_metadata',
+  'invokeai_graph',
+  'dream',
+  'generation_data',
+  'generation_time',
+  'generation time',
+  'job id',
+  'job_id',
+  'cfg_scale',
+  'denoising_strength',
+  'model_hash',
+  'lora_hashes',
+  'postprocessing',
+]);
+const AI_VALUE_RE =
+  /(trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia|compositeSynthetic|Made with Google AI|Google Generative AI|Google C2PA|SynthID|DALL[-·]E|ChatGPT|OpenAI|Midjourney|Stable Diffusion|ComfyUI|AUTOMATIC1111|InvokeAI|NovelAI|Adobe Firefly|Black Forest Labs|Ideogram|Civitai|\bSteps:\s*\d+,\s*Sampler:)/i;
 const DEVICE_KEY_RE =
   /^(make|model|lens|lensmodel|lensmake|lensinfo|serialnumber|bodyserialnumber|internalserialnumber|cameraownername|cameraprofile|hostcomputer|exposuretime|fnumber|iso|isospeedratings|focallength|flash|whitebalance|meteringmode|shutterspeedvalue|aperturevalue|device)$/i;
 const AUTHOR_KEY_RE =
   /(author|artist|creator|creatortool|software|producer|copyright|owner|by-?line|credit|title|subject|keywords|contributor|publisher|rights|history|toolkit)/i;
 const DATE_KEY_RE =
   /(date|time|created|modified|modifydate|createdate|datetimeoriginal|metadatadate|tIME)/i;
+
+function isNovelAiJson(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('{') || !trimmed.includes('"prompt"')) return false;
+  return trimmed.includes('"uc"') || trimmed.includes('"cfg_scale"');
+}
 
 export function classifyMetadataKey(key: string): {
   category: MetadataCategory;
@@ -19,6 +50,9 @@ export function classifyMetadataKey(key: string): {
   }
   if (DEVICE_KEY_RE.test(baseKey)) {
     return { category: 'device', sensitive: true };
+  }
+  if (AI_KEY_SUBSTR_RE.test(key) || AI_EXACT_BASE_KEYS.has(baseKey.toLowerCase())) {
+    return { category: 'ai', sensitive: true };
   }
   if (AUTHOR_KEY_RE.test(key)) {
     return { category: 'author', sensitive: true };
@@ -42,6 +76,23 @@ export function classifyMetadataKey(key: string): {
     category: 'other',
     sensitive: !nonSensitiveTechnical,
   };
+}
+
+export function classifyMetadataField(
+  key: string,
+  value: string
+): {
+  category: MetadataCategory;
+  sensitive: boolean;
+} {
+  const base = classifyMetadataKey(key);
+  if (base.category === 'location' || base.category === 'device' || base.category === 'ai') {
+    return base;
+  }
+  if (AI_VALUE_RE.test(value) || isNovelAiJson(value)) {
+    return { category: 'ai', sensitive: true };
+  }
+  return base;
 }
 
 export function formatTagLabel(key: string): string {
@@ -87,6 +138,10 @@ export function hasGpsField(fields: readonly MetadataField[]): boolean {
   return fields.some((field) => GPS_FIELD_KEY_RE.test(field.key));
 }
 
+export function hasAiMetadataField(fields: readonly MetadataField[]): boolean {
+  return fields.some((field) => field.category === 'ai');
+}
+
 function decodeXmlEntities(text: string): string {
   return text
     .replace(/&amp;/g, '&')
@@ -123,7 +178,7 @@ export function extractXmpFields(xml: string, keyPrefix = 'xmp'): MetadataField[
     const dedup = `${key}=${val}`;
     if (seen.has(dedup)) return;
     seen.add(dedup);
-    const { category, sensitive } = classifyMetadataKey(rawKey);
+    const { category, sensitive } = classifyMetadataField(rawKey, val);
     fields.push({
       key,
       label: `XMP ${formatTagLabel(rawKey)}`,
@@ -135,7 +190,7 @@ export function extractXmpFields(xml: string, keyPrefix = 'xmp'): MetadataField[
 
   const stack: Array<{ tag: string; isContainer: boolean; values: string[] }> = [];
   const tokenRe = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([a-zA-Z][\w-]*(?::[a-zA-Z][\w-]*)?)([^>]*?)(\/?)>/g;
-  const attrRe = /\b([a-zA-Z][\w-]*:[a-zA-Z][\w-]*)\s*=\s*"([^"]*)"/g;
+  const attrRe = /\b([a-zA-Z][\w-]*:[a-zA-Z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
   let lastIndex = 0;
   for (const match of xml.matchAll(tokenRe)) {
@@ -166,7 +221,7 @@ export function extractXmpFields(xml: string, keyPrefix = 'xmp'): MetadataField[
       // Extract namespaced attributes (skip xmlns:*, rdf:*, xml:*)
       for (const attrMatch of attrsPart.matchAll(attrRe)) {
         const attrName = attrMatch[1];
-        const attrVal = attrMatch[2];
+        const attrVal = attrMatch[2] ?? attrMatch[3];
         if (!attrName || attrVal === undefined) continue;
         if (
           attrName.startsWith('xmlns:') ||

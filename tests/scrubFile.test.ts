@@ -12,6 +12,7 @@ import type { MetadataReport, ScrubOptions, ScrubResult } from '../src/core/type
 import { ScrubWorkerClient } from '../src/core/workerClient';
 import {
   buildJpegWithExif,
+  buildMinimalC2paJumbf,
   buildMinimalExifTiff,
   buildPdfWithDeepMeta,
   buildPngWithMeta,
@@ -291,6 +292,39 @@ describe('inspectFile & scrubFile', () => {
     expect(res.before.totalTags).toBeGreaterThan(0);
     expect(res.after.totalTags).toBe(0);
     expect(res.after.riskLevel).toBe('clean');
+  });
+
+  it('scrubs C2PA-only JPEG, PNG (caBX + SD parameters), and WebP (C2PA) losslessly instead of bypassing as already-clean', async () => {
+    const c2pa = buildMinimalC2paJumbf();
+
+    const aiJpeg = buildJpegWithExif({ c2pa });
+    const jpegRes = await scrubFile(aiJpeg, DEFAULT_OPTIONS);
+    expect(jpegRes.mode).toBe('lossless');
+    expect(jpegRes.before.hasAiMetadata).toBe(true);
+    expect(jpegRes.before.totalTags).toBeGreaterThan(0);
+    expect(jpegRes.after.totalTags).toBe(0);
+    expect(jpegRes.after.hasAiMetadata).toBe(false);
+    expect(jpegRes.after.riskLevel).toBe('clean');
+    expect(jpegRes.cleanSize).toBeLessThan(jpegRes.originalSize);
+
+    const aiPng = buildPngWithMeta({
+      cabx: c2pa,
+      text: { parameters: 'prompt text\nSteps: 20, Sampler: Euler' },
+    });
+    const pngRes = await scrubFile(aiPng, DEFAULT_OPTIONS);
+    expect(pngRes.mode).toBe('lossless');
+    expect(pngRes.before.hasAiMetadata).toBe(true);
+    expect(pngRes.after.totalTags).toBe(0);
+    expect(pngRes.after.hasAiMetadata).toBe(false);
+    expect(pngRes.after.riskLevel).toBe('clean');
+
+    const aiWebp = buildWebpWithMeta({ c2pa });
+    const webpRes = await scrubFile(aiWebp, DEFAULT_OPTIONS);
+    expect(webpRes.mode).toBe('lossless');
+    expect(webpRes.before.hasAiMetadata).toBe(true);
+    expect(webpRes.after.totalTags).toBe(0);
+    expect(webpRes.after.hasAiMetadata).toBe(false);
+    expect(webpRes.after.riskLevel).toBe('clean');
   });
 });
 

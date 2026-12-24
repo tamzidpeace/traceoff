@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { inspectImage } from '../src/core/inspector/inspectImage';
 import { inspectPdf, PdfInspectError } from '../src/core/inspector/inspectPdf';
-import { classifyMetadataKey, hasGpsField } from '../src/core/inspector/shared';
+import { classifyMetadataField, classifyMetadataKey, hasGpsField } from '../src/core/inspector/shared';
 import {
   buildJpegWithExif,
+  buildMinimalC2paJumbf,
   buildMinimalExifTiff,
   buildPngWithMeta,
   buildWebpWithMeta,
@@ -307,5 +308,135 @@ describe('metadata classification & GPS detection helpers', () => {
         { key: 'exif:GPSPosition', label: 'GPS Position', value: '23.8, 90.4', category: 'location', sensitive: true },
       ])
     ).toBe(true);
+  });
+
+  it('does not misclassify camera Make "Google", Photoshop, or ICC-only images as AI metadata', async () => {
+    expect(classifyMetadataField('Make', 'Google')).toEqual({
+      category: 'device',
+      sensitive: true,
+    });
+    expect(classifyMetadataField('Software', 'Photoshop 26.0')).toEqual({
+      category: 'author',
+      sensitive: true,
+    });
+
+    const pixelJpeg = buildJpegWithExif({ make: 'Google', model: 'Pixel 9 Pro', icc: true });
+    const pixelReport = await inspectImage(pixelJpeg, 'jpeg');
+    expect(pixelReport.hasAiMetadata).toBe(false);
+    expect(pixelReport.fields.some((f) => f.category === 'device' && f.value === 'Google')).toBe(true);
+
+    const iccOnly = buildJpegWithExif({ icc: true, app14: true });
+    const iccReport = await inspectImage(iccOnly, 'jpeg');
+    expect(iccReport.hasAiMetadata).toBe(false);
+    expect(iccReport.totalTags).toBe(0);
+    expect(iccReport.riskLevel).toBe('clean');
+  });
+});
+
+describe('AI metadata & C2PA/JUMBF inspection', () => {
+  it('detects single-segment and multi-segment JPEG APP11 C2PA manifest stores', async () => {
+    const c2pa = buildMinimalC2paJumbf({
+      generatorName: 'Google C2PA Core Generator Library',
+      generatorVersion: '1044870003:1047299199',
+      action: 'c2pa.created',
+      description: 'Created by Google Generative AI.',
+      digitalSourceType: 'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia',
+      signer: 'Google LLC',
+    });
+
+    for (const split of [undefined, 120]) {
+      const jpeg = buildJpegWithExif({ c2pa, c2paSplitBytes: split });
+      const report = await inspectImage(jpeg, 'jpeg');
+
+      expect(report.hasAiMetadata).toBe(true);
+      expect(report.hasGps).toBe(false);
+      expect(report.riskLevel).toBe('medium');
+      expect(report.totalTags).toBeGreaterThanOrEqual(4);
+      expect(
+        report.fields.some(
+          (f) => f.category === 'ai' && f.value.includes('Google C2PA Core Generator Library')
+        )
+      ).toBe(true);
+      expect(
+        report.fields.some(
+          (f) => f.category === 'ai' && f.value.includes('Created by Google Generative AI.')
+        )
+      ).toBe(true);
+      expect(
+        report.fields.some(
+          (f) => f.category === 'ai' && f.value.includes('trainedAlgorithmicMedia')
+        )
+      ).toBe(true);
+      expect(
+        report.fields.some((f) => f.category === 'ai' && f.value.includes('Google LLC'))
+      ).toBe(true);
+      // Bare c2pa.opened without description/softwareAgent/digitalSourceType is skipped
+      expect(report.fields.some((f) => f.value === 'c2pa.opened')).toBe(false);
+    }
+  });
+
+  it('parses single-quoted XMP attributes and flags AI provenance', async () => {
+    const singleQuotedXmp = `<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description rdf:about='' xmlns:iptcExt='http://iptc.org/std/Iptc4xmpExt/2008-02-29/' xmlns:photoshop='http://ns.adobe.com/photoshop/1.0/' iptcExt:DigitalSourceType='http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia' photoshop:Credit='Made with Google AI'/></rdf:RDF></x:xmpmeta>`;
+
+    const jpeg = buildJpegWithExif({ xmp: singleQuotedXmp });
+    const report = await inspectImage(jpeg, 'jpeg');
+
+    expect(report.hasAiMetadata).toBe(true);
+    expect(report.riskLevel).toBe('medium');
+    expect(
+      report.fields.some(
+        (f) =>
+          f.category === 'ai' &&
+          f.key.includes('DigitalSourceType') &&
+          f.value.includes('trainedAlgorithmicMedia')
+      )
+    ).toBe(true);
+    expect(
+      report.fields.some(
+        (f) =>
+          f.category === 'ai' &&
+          f.key.includes('Credit') &&
+          f.value.includes('Made with Google AI')
+      )
+    ).toBe(true);
+  });
+
+  it('detects PNG caBX C2PA, Stable Diffusion parameters, and ComfyUI prompt/workflow', async () => {
+    const cabx = buildMinimalC2paJumbf({
+      generatorName: 'ChatGPT',
+      description: 'Created by OpenAI DALL-E.',
+      signer: 'OpenAI',
+    });
+    const png = buildPngWithMeta({
+      cabx,
+      text: {
+        parameters: 'a cat on mars\nSteps: 20, Sampler: Euler a, CFG scale: 7',
+        prompt: '{"1":{"class_type":"KSampler"}}',
+        workflow: '{"nodes":[]}',
+      },
+    });
+    const report = await inspectImage(png, 'png');
+
+    expect(report.hasAiMetadata).toBe(true);
+    expect(report.riskLevel).toBe('medium');
+    expect(report.fields.some((f) => f.key === 'c2pa:manifest' && f.value.includes('PNG caBX'))).toBe(true);
+    expect(report.fields.some((f) => f.key === 'parameters' && f.category === 'ai')).toBe(true);
+    expect(report.fields.some((f) => f.key === 'prompt' && f.category === 'ai')).toBe(true);
+    expect(report.fields.some((f) => f.key === 'workflow' && f.category === 'ai')).toBe(true);
+  });
+
+  it('detects WebP C2PA chunk', async () => {
+    const c2pa = buildMinimalC2paJumbf({
+      generatorName: 'Adobe Firefly',
+      description: 'Generated with Adobe Firefly.',
+      signer: 'Adobe',
+    });
+    const webp = buildWebpWithMeta({ c2pa });
+    const report = await inspectImage(webp, 'webp');
+
+    expect(report.hasAiMetadata).toBe(true);
+    expect(report.riskLevel).toBe('medium');
+    expect(report.fields.some((f) => f.key === 'c2pa:manifest' && f.value.includes('WebP C2PA'))).toBe(true);
+    expect(report.fields.some((f) => f.category === 'ai' && f.value.includes('Adobe Firefly'))).toBe(true);
   });
 });

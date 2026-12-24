@@ -6,6 +6,7 @@ export type ScrubMode = 'lossless' | 'oriented-srgb' | 'pdf-deep' | 'already-cle
 
 export type MetadataCategory =
   | 'location'
+  | 'ai'
   | 'device'
   | 'author'
   | 'dates'
@@ -24,6 +25,7 @@ export interface MetadataReport {
   format: SupportedFormat;
   riskLevel: RiskLevel;
   hasGps: boolean;
+  hasAiMetadata: boolean;
   orientation: number | null;
   hasIccProfile: boolean;
   isSignedPdf: boolean;

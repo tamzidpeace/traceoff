@@ -26,6 +26,8 @@ export interface JpegFixtureOptions extends ExifFixtureOptions {
   comment?: string;
   iptc?: boolean;
   app14?: boolean;
+  c2pa?: Uint8Array;
+  c2paSplitBytes?: number;
 }
 
 export interface PngFixtureOptions {
@@ -36,12 +38,14 @@ export interface PngFixtureOptions {
   xmp?: string;
   time?: Date;
   iccp?: boolean;
+  cabx?: Uint8Array;
 }
 
 export interface WebpFixtureOptions {
   exif?: Uint8Array;
   xmp?: string;
   iccp?: boolean;
+  c2pa?: Uint8Array;
 }
 
 export interface PdfFixtureOptions {
@@ -328,8 +332,141 @@ function buildMinimalJpegImageData(): Uint8Array {
   return concatBytes([dqt, sof0, dhtDc, dhtAc, sosHeader, scanData, eoi]);
 }
 
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function cborHead(major: number, len: number): Uint8Array {
+  const prefix = major << 5;
+  if (len < 24) return new Uint8Array([prefix | len]);
+  if (len <= 0xff) return new Uint8Array([prefix | 24, len]);
+  if (len <= 0xffff) return new Uint8Array([prefix | 25, (len >> 8) & 0xff, len & 0xff]);
+  return concatBytes([new Uint8Array([prefix | 26]), uint32BE(len)]);
+}
+
+function cborText(value: string): Uint8Array {
+  const encoded = textEncoder.encode(value);
+  return concatBytes([cborHead(3, encoded.length), encoded]);
+}
+
+function cborArray(items: readonly Uint8Array[]): Uint8Array {
+  return concatBytes([cborHead(4, items.length), ...items]);
+}
+
+function cborMap(entries: ReadonlyArray<[string, Uint8Array]>): Uint8Array {
+  const parts: Uint8Array[] = [cborHead(5, entries.length)];
+  for (const [k, v] of entries) {
+    parts.push(cborText(k), v);
+  }
+  return concatBytes(parts);
+}
+
+function buildBmffBox(type: string, ...payloads: Uint8Array[]): Uint8Array {
+  const body = concatBytes(payloads);
+  return concatBytes([uint32BE(8 + body.length), textEncoder.encode(type), body]);
+}
+
+function buildJumdBox(uuidHex: string, label: string): Uint8Array {
+  return buildBmffBox(
+    'jumd',
+    hexToBytes(uuidHex),
+    new Uint8Array([0x03]),
+    textEncoder.encode(label),
+    new Uint8Array([0x00])
+  );
+}
+
+export interface MinimalC2paOptions {
+  generatorName?: string;
+  generatorVersion?: string;
+  action?: string;
+  description?: string;
+  digitalSourceType?: string;
+  signer?: string;
+}
+
 /**
- * Build a minimal valid JPEG with optional EXIF (GPS/Make/Orientation/etc.), XMP, ICC, COM, IPTC, APP14.
+ * Build a minimal valid C2PA 2.x JUMBF manifest store (`c2pa` -> `c2ma` -> claim/actions/signature).
+ */
+export function buildMinimalC2paJumbf(opts: MinimalC2paOptions = {}): Uint8Array {
+  const generatorName = opts.generatorName ?? 'Google C2PA Core Generator Library';
+  const generatorVersion = opts.generatorVersion ?? '1.0.0';
+  const action = opts.action ?? 'c2pa.created';
+  const description = opts.description ?? 'Created by Google Generative AI.';
+  const digitalSourceType =
+    opts.digitalSourceType ??
+    'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia';
+  const signer = opts.signer ?? 'Google LLC';
+
+  const claimCbor = cborMap([
+    [
+      'claim_generator_info',
+      cborMap([
+        ['name', cborText(generatorName)],
+        ['version', cborText(generatorVersion)],
+      ]),
+    ],
+  ]);
+
+  const actionsCbor = cborMap([
+    [
+      'actions',
+      cborArray([
+        cborMap([['action', cborText('c2pa.opened')]]),
+        cborMap([
+          ['action', cborText(action)],
+          ['description', cborText(description)],
+          ['digitalSourceType', cborText(digitalSourceType)],
+        ]),
+      ]),
+    ],
+  ]);
+
+  const claimBox = buildBmffBox(
+    'jumb',
+    buildJumdBox('6332636c00110010800000aa00389b71', 'c2pa.claim.v2'),
+    buildBmffBox('cbor', claimCbor)
+  );
+
+  const actionsAssertionBox = buildBmffBox(
+    'jumb',
+    buildJumdBox('63626f7200110010800000aa00389b71', 'c2pa.actions.v2'),
+    buildBmffBox('cbor', actionsCbor)
+  );
+
+  const assertionsBox = buildBmffBox(
+    'jumb',
+    buildJumdBox('6332617300110010800000aa00389b71', 'c2pa.assertions'),
+    actionsAssertionBox
+  );
+
+  const sigBox = buildBmffBox(
+    'jumb',
+    buildJumdBox('6332637300110010800000aa00389b71', 'c2pa.signature'),
+    buildBmffBox('cbor', cborText(`signed by ${signer}`))
+  );
+
+  const manifestBox = buildBmffBox(
+    'jumb',
+    buildJumdBox('63326d6100110010800000aa00389b71', 'urn:c2pa:11111111-2222-3333-4444-555555555555'),
+    sigBox,
+    claimBox,
+    assertionsBox
+  );
+
+  return buildBmffBox(
+    'jumb',
+    buildJumdBox('6332706100110010800000aa00389b71', 'c2pa'),
+    manifestBox
+  );
+}
+
+/**
+ * Build a minimal valid JPEG with optional EXIF (GPS/Make/Orientation/etc.), XMP, ICC, COM, IPTC, APP14, and C2PA APP11.
  */
 export function buildJpegWithExif(opts: JpegFixtureOptions = {}): Uint8Array {
   const parts: Uint8Array[] = [new Uint8Array([0xff, 0xd8])];
@@ -405,6 +542,26 @@ export function buildJpegWithExif(opts: JpegFixtureOptions = {}): Uint8Array {
         ])
       )
     );
+  }
+
+  if (opts.c2pa !== undefined) {
+    const outerHeader = opts.c2pa.subarray(0, 8);
+    const splitSize = opts.c2paSplitBytes;
+    if (splitSize !== undefined && splitSize > 8 && splitSize < opts.c2pa.length) {
+      let pos = 0;
+      let z = 1;
+      while (pos < opts.c2pa.length) {
+        const chunk = opts.c2pa.subarray(pos, Math.min(opts.c2pa.length, pos + splitSize));
+        const body = z === 1 ? chunk : concatBytes([outerHeader, chunk]);
+        const xtHeader = concatBytes([textEncoder.encode('JP'), uint16BE(1), uint32BE(z)]);
+        parts.push(buildJpegSegment(0xeb, concatBytes([xtHeader, body])));
+        pos += chunk.length;
+        z++;
+      }
+    } else {
+      const xtHeader = concatBytes([textEncoder.encode('JP'), uint16BE(1), uint32BE(1)]);
+      parts.push(buildJpegSegment(0xeb, concatBytes([xtHeader, opts.c2pa])));
+    }
   }
 
   if (opts.comment !== undefined) {
@@ -529,6 +686,10 @@ export function buildPngWithMeta(opts: PngFixtureOptions = {}): Uint8Array {
     chunks.push(buildPngChunk('tIME', t));
   }
 
+  if (opts.cabx !== undefined) {
+    chunks.push(buildPngChunk('caBX', opts.cabx));
+  }
+
   // 2x2 RGB raw scanlines: 2 rows * (1 filter byte + 6 RGB bytes) = 14 bytes
   const rawPixels = new Uint8Array(14);
   chunks.push(buildPngChunk('IDAT', zlibSync(rawPixels)));
@@ -586,6 +747,10 @@ export function buildWebpWithMeta(opts: WebpFixtureOptions = {}): Uint8Array {
 
   if (opts.xmp !== undefined) {
     chunks.push(buildRiffChunk('XMP ', textEncoder.encode(opts.xmp)));
+  }
+
+  if (opts.c2pa !== undefined) {
+    chunks.push(buildRiffChunk('C2PA', opts.c2pa));
   }
 
   const body = concatBytes(chunks);

@@ -26,6 +26,7 @@ import {
   deduplicateFields,
   extractXmpFields,
   formatTagLabel,
+  hasAiMetadataField,
   hasGpsField,
 } from './shared';
 
@@ -222,6 +223,7 @@ export async function inspectPdf(bytes: Uint8Array): Promise<MetadataReport> {
 
   const fields: MetadataField[] = [];
   let hasGps = false;
+  let hasEmbeddedAiMetadata = false;
   let embeddedImageWithMetaCount = 0;
 
   // 1. Document Info Dictionary
@@ -289,6 +291,9 @@ export async function inspectPdf(bytes: Uint8Array): Promise<MetadataReport> {
       if (imgReport.hasGps) {
         hasGps = true;
       }
+      if (imgReport.hasAiMetadata) {
+        hasEmbeddedAiMetadata = true;
+      }
       if (imgReport.totalTags > 0) {
         imageHasMeta = true;
         for (const f of imgReport.fields) {
@@ -310,12 +315,14 @@ export async function inspectPdf(bytes: Uint8Array): Promise<MetadataReport> {
 
   const deduped = deduplicateFields(fields);
   hasGps = hasGps || hasGpsField(deduped);
+  const hasAiMetadata = hasEmbeddedAiMetadata || hasAiMetadataField(deduped);
   const totalTags = deduped.length;
 
   return {
     format: 'pdf',
     riskLevel: computeRiskLevel(hasGps, totalTags),
     hasGps,
+    hasAiMetadata,
     orientation: null,
     hasIccProfile: false,
     isSignedPdf,

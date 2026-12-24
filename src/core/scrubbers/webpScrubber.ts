@@ -4,6 +4,7 @@ const asciiEncoder = new TextEncoder();
 const VP8X_FLAG_ICC = 0x20;
 const VP8X_FLAG_EXIF = 0x08;
 const VP8X_FLAG_XMP = 0x04;
+const STRIPPED_WEBP_CHUNKS = new Set(['EXIF', 'XMP ', 'C2PA', 'JUMB', 'caBX']);
 
 function startsWithAscii(bytes: Uint8Array, offset: number, text: string): boolean {
   if (offset + text.length > bytes.length) return false;
@@ -14,7 +15,7 @@ function startsWithAscii(bytes: Uint8Array, offset: number, text: string): boole
 }
 
 /**
- * Losslessly strip `EXIF`, `XMP `, and optionally `ICCP` chunks from a RIFF/WebP container,
+ * Losslessly strip `EXIF`, `XMP `, `C2PA`, `JUMB`, `caBX`, and optionally `ICCP` chunks from a RIFF/WebP container,
  * clearing the corresponding `VP8X` feature flags and updating the outer RIFF size.
  */
 export function scrubWebpLossless(
@@ -61,8 +62,7 @@ export function scrubWebpLossless(
     const nextOffset = dataStart + paddedSize;
 
     const shouldDrop =
-      fourcc === 'EXIF' ||
-      fourcc === 'XMP ' ||
+      STRIPPED_WEBP_CHUNKS.has(fourcc) ||
       (fourcc === 'ICCP' && !options.preserveIcc);
 
     if (!shouldDrop) {
