@@ -32,5 +32,5 @@ jobs:
 
       - name: Build for GitHub Pages subpath
         env:
-          VITE_BASE_PATH: /traceoff/
+          VITE_BASE_PATH: /traceoff/app/
         run: npm run build

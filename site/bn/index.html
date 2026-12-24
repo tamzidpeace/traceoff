@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TraceOff: কোনো ফাইল আপলোড ছাড়াই JPEG, PNG, WebP ও PDF মেটাডেটা মুছুন</title>
+  <meta name="description" content="TraceOff হলো ফ্রি ও ওপেন-সোর্স, ১০০% ক্লায়েন্ট-সাইড PWA যা আপনার ব্রাউজারেই EXIF, GPS, XMP, AI ও C2PA Content Credentials এবং PDF মেটাডেটা পরীক্ষা ও লসলেসভাবে মুছে ফেলে।">
+  <link rel="canonical" href="https://tamzidpeace.github.io/traceoff/bn/">
+  <link rel="alternate" hreflang="en" href="https://tamzidpeace.github.io/traceoff/">
+  <link rel="alternate" hreflang="bn" href="https://tamzidpeace.github.io/traceoff/bn/">
+  <link rel="alternate" hreflang="x-default" href="https://tamzidpeace.github.io/traceoff/">
+  <meta name="theme-color" content="#f8faf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TraceOff">
+  <meta property="og:title" content="TraceOff: কোনো ফাইল আপলোড ছাড়াই মেটাডেটা মুছুন">
+  <meta property="og:description" content="আপনার ব্রাউজারেই GPS, EXIF, XMP, AI ও C2PA Content Credentials এবং PDF মেটাডেটা পরীক্ষা ও লসলেসভাবে মুছে ফেলুন। কোনো আপলোড নেই, অফলাইনেও কাজ করে।">
+  <meta property="og:url" content="https://tamzidpeace.github.io/traceoff/bn/">
+  <meta property="og:image" content="https://tamzidpeace.github.io/traceoff/assets/og-image.png">
+  <meta property="og:locale" content="bn_BD">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TraceOff: ফ্রি ও ওপেন-সোর্স মেটাডেটা স্ক্রাবার">
+  <meta name="twitter:description" content="আপনার ব্রাউজারেই GPS, EXIF, XMP, AI ও C2PA Content Credentials এবং PDF মেটাডেটা পরীক্ষা ও লসলেসভাবে মুছে ফেলুন।">
+  <meta name="twitter:image" content="https://tamzidpeace.github.io/traceoff/assets/og-image.png">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Serif+Bengali:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TraceOff","applicationCategory":"SecurityApplication","operatingSystem":"Web (PWA), macOS, Linux, Windows, Android, iOS","description":"JPEG, PNG, WebP এবং PDF ফাইলের EXIF, GPS, XMP, AI ও C2PA Content Credentials এবং ডিপ PDF মেটাডেটা মুছে ফেলার জন্য ১০০% ক্লায়েন্ট-সাইড, অফলাইন-রেডি PWA।","url":"https://tamzidpeace.github.io/traceoff/bn/","license":"https://opensource.org/licenses/MIT","inLanguage":["en","bn"],"isAccessibleForFree":true,"image":"https://tamzidpeace.github.io/traceoff/assets/og-image.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Arafat Kamal","url":"https://github.com/tamzidpeace"}}</script>
+  <script>try{var t=localStorage.getItem("traceoff-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <a class="skip" href="#main">মূল অংশে যান</a>
+  <div class="nav-shell"><div class="wrap">
+    <header class="nav">
+      <a class="brand" href="../"><img src="../assets/app-icon.png" alt="" width="28" height="28">TraceOff</a>
+      <nav class="nav-links" aria-label="সেকশনসমূহ">
+        <a href="#features">বৈশিষ্ট্য</a>
+        <a href="#compare">তুলনা</a>
+        <a href="#privacy">গোপনীয়তা</a>
+        <a href="#formats">ফরম্যাট</a>
+        <a href="#install">গাইড</a>
+        <a href="#roadmap">রোডম্যাপ</a>
+      </nav>
+      <nav class="lang-switch" aria-label="ভাষা">
+        <a href="../" hreflang="en" lang="en">English</a>
+        <a href="./" hreflang="bn" lang="bn" aria-current="page">বাংলা</a>
+      </nav>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="ডার্ক মোড চালু বা বন্ধ করুন">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </header>
+  </div></div>
+
+  <main id="main">
+    <div class="hero"><div class="wrap">
+      <p class="eyebrow">ফ্রি ও ওপেন সোর্স · MIT লাইসেন্স · ১০০% ক্লায়েন্ট-সাইড</p>
+      <h1>এক বাইটও আপলোড না করে গোপন মেটাডেটা মুছুন।</h1>
+      <p class="lead">আপনার ব্রাউজারেই GPS লোকেশন, ক্যামেরা ও ডিভাইস EXIF, XMP, AI ও C2PA Content Credentials এবং PDF-এর গভীর মেটাডেটা পরীক্ষা ও লসলেসভাবে মুছে ফেলুন।</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="../app/">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>ওয়েব অ্যাপ খুলুন (PWA)</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/tamzidpeace/traceoff">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+          <span>GitHub-এ দেখুন</span>
+        </a>
+      </div>
+      <p class="fine">কোনো আপলোড নেই, কোনো অ্যাকাউন্ট নেই, কোনো অ্যানালিটিক্স নেই — অফলাইনেও PWA হিসেবে কাজ করে।</p>
+
+      <div class="stage">
+        <div class="sheet s1" aria-hidden="true"></div>
+        <div class="sheet s2" aria-hidden="true"></div>
+        <div class="sheet s3" aria-hidden="true"></div>
+        <div class="sheet s4" aria-hidden="true"></div>
+        <div class="window">
+          <div class="window-bar">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <div class="shot-tabs" role="tablist" aria-label="অ্যাপের স্ক্রিনশট">
+              <button class="shot-tab" type="button" role="tab" data-shot-tab="before-after" aria-selected="true" aria-controls="shot-before-after">আগে ও পরে</button>
+              <button class="shot-tab" type="button" role="tab" data-shot-tab="home" aria-selected="false" aria-controls="shot-home">ড্রপজোন ও ব্যাচ</button>
+            </div>
+          </div>
+          <img id="shot-before-after" data-shot-panel="before-after" src="../assets/traceoff-before-after.png" width="1024" height="640" alt="TraceOff-এর Before ও After মেটাডেটা ড্রয়ার যেখানে GPS, ক্যামেরা এবং সফটওয়্যার ট্যাগ মুছে যাচাই করা হয়েছে">
+          <img id="shot-home" data-shot-panel="home" src="../assets/traceoff-home.png" width="1024" height="640" alt="TraceOff ড্রপজোন, কালার প্রোফাইল সংরক্ষণ, ওরিয়েন্টেশন অপশন এবং ব্যাচ কন্ট্রোল" hidden loading="lazy">
+        </div>
+      </div>
+    </div></div>
+
+    <section id="compare" class="band"><div class="wrap">
+      <div class="section-head">
+        <p class="kicker">তুলনা</p>
+        <h2>TraceOff কেন আলাদা</h2>
+        <p>অন্যান্য মেটাডেটা রিমুভার সাধারণত ব্যক্তিগত ফাইল সার্ভারে আপলোড করতে বলে, ছবির মান কমিয়ে দেয়, অথবা আধুনিক AI/C2PA ও PDF-এর ভেতরের মেটাডেটা ধরতে পারে না।</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">বৈশিষ্ট্য</th>
+              <th scope="col" class="us">TraceOff</th>
+              <th scope="col">অনলাইন মেটাডেটা রিমুভার</th>
+              <th scope="col">ExifTool (CLI)</th>
+              <th scope="col">OS বিল্ট-ইন স্ট্রিপ</th>
+              <th scope="col">সোশ্যাল মিডিয়া রি-আপলোড</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">মূল্য ও লাইসেন্স</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>ফ্রি, MIT ওপেন সোর্স</td>
+              <td>বিজ্ঞাপনসহ ফ্রি / পেইড প্ল্যান</td>
+              <td>ফ্রি, ওপেন সোর্স</td>
+              <td>অপারেটিং সিস্টেমে যুক্ত</td>
+              <td>ফ্রি (অ্যাকাউন্ট আবশ্যক)</td>
+            </tr>
+            <tr>
+              <th scope="row">১০০% লোকাল / আপলোড নেই</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>হ্যাঁ (Web Worker)</td>
+              <td>না (সার্ভারে পাঠানো হয়)</td>
+              <td>হ্যাঁ</td>
+              <td>হ্যাঁ</td>
+              <td>না (আপলোড ও সংরক্ষিত হয়)</td>
+            </tr>
+            <tr>
+              <th scope="row">লসলেস বাইনারি স্ক্রাবিং</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>হ্যাঁ (JPEG, PNG, WebP)</td>
+              <td>প্রায়ই রি-এনকোড করে</td>
+              <td>হ্যাঁ</td>
+              <td>আংশিক</td>
+              <td>না (বেশি কম্প্রেশন হয়)</td>
+            </tr>
+            <tr>
+              <th scope="row">AI ও C2PA (JUMBF) রিমুভাল</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>হ্যাঁ (APP11, caBX, C2PA)</td>
+              <td>খুব কম ক্ষেত্রেই সমর্থিত</td>
+              <td>দেখায়; ম্যানুয়াল ফ্ল্যাগ লাগে</td>
+              <td>না</td>
+              <td>নিশ্চিত নয়</td>
+            </tr>
+            <tr>
+              <th scope="row">ডিপ PDF ও ভেতরের ছবি</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>হ্যাঁ (Info, XMP, XObjects)</td>
+              <td>সাধারণত শুধু Info dict</td>
+              <td>সীমিত (শুধু মেটাডেটা)</td>
+              <td>না</td>
+              <td>সমর্থিত নয়</td>
+            </tr>
+            <tr>
+              <th scope="row">আগে ও পরে যাচাই</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>স্বয়ংক্রিয় রি-ইনস্পেকশন</td>
+              <td>সাধারণত দেখায় না</td>
+              <td>ম্যানুয়াল দ্বিতীয় কমান্ড</td>
+              <td>না</td>
+              <td>না</td>
+            </tr>
+            <tr>
+              <th scope="row">অফলাইন PWA ও ব্যাচ ZIP</th>
+              <td class="us"><span class="yes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>হ্যাঁ (ইনস্টলযোগ্য PWA)</td>
+              <td>না (ইন্টারনেট লাগে)</td>
+              <td>শুধু স্ক্রিপ্টিং</td>
+              <td>ম্যানুয়াল</td>
+              <td>না</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">তৃতীয় পক্ষের টুলগুলোর ফিচার সময়ের সাথে পরিবর্তিত হতে পারে।</p>
+    </div></section>
+
+    <section id="features"><div class="wrap">
+      <div class="section-head">
+        <p class="kicker">বৈশিষ্ট্য</p>
+        <h2>নির্ভরযোগ্য ও যাচাইযোগ্য গোপনীয়তা</h2>
+        <p>সব কাজ সরাসরি আপনার ব্রাউজারেই হয়—স্পষ্ট নিয়ন্ত্রণসহ এবং কোনো অনুমান ছাড়াই।</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>লসলেস বাইনারি স্ক্রাবিং</h3>
+          <p>পিক্সেল রি-এনকোড না করেই সরাসরি মেটাডেটা মার্কার ও চাঙ্ক মুছে ফেলে। ছবির গুণগত মান ও ডেটা বাইট-বাই-বাইট অক্ষুণ্ণ থাকে।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg></div>
+          <h3>AI ও C2PA Content Credentials</h3>
+          <p>JPEG, PNG ও WebP-তে থাকা Gemini, DALL-E, Midjourney, Stable Diffusion এবং ComfyUI-এর JUMBF/C2PA ম্যানিফেস্ট ও ট্যাগ শনাক্ত করে মুছে দেয়।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <h3>ডিপ PDF স্ক্রাবিং</h3>
+          <p>Info, XMP, PieceInfo, অ্যানোটেশনের লেখক ও তারিখ এবং ভেতরের এমবেডেড JPEG XObjects পরিষ্কার করে। এনক্রিপ্টেড PDF নিরাপদে প্রত্যাখ্যান করে এবং সাইনড PDF-এর জন্য সম্মতি চায়।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m8 11 2 2 4-4"/></svg></div>
+          <h3>আগে ও পরে যাচাই</h3>
+          <p>প্রতিটি পরিষ্কার করা ফাইল স্বয়ংক্রিয়ভাবে আবার পরীক্ষা করা হয়, যাতে ডাউনলোডের আগেই নিশ্চিত হতে পারেন যে 0 টি ট্যাগ বাকি আছে।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div>
+          <h3>১০০% লোকাল Web Worker</h3>
+          <p>ফাইলগুলো আলাদা ব্রাউজার Web Worker-এর ভেতর Uint8Array বাফারে প্রক্রিয়াজাত হয়। বড় ব্যাচেও ব্রাউজার হ্যাং করে না এবং কোনো সার্ভারে কিছু যায় না।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></svg></div>
+          <h3>অফলাইন-রেডি PWA</h3>
+          <p>ডেস্কটপ বা মোবাইলে ইনস্টল করে সম্পূর্ণ অফলাইনে ব্যবহার করুন। হেডারে লাইভ অনলাইন/অফলাইন স্ট্যাটাস দেখা যায়।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+          <h3>ব্যাচ স্ক্রাবিং ও ZIP এক্সপোর্ট</h3>
+          <p>একসাথে অনেক ছবি বা PDF ড্রপ করুন অথবা Ctrl/Cmd+V দিয়ে পেস্ট করুন, এক ক্লিকে সব পরিষ্কার করুন এবং fflate দিয়ে লোকালি তৈরি ZIP নামান।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
+          <h3>ICC কালার ও ওরিয়েন্টেশন কন্ট্রোল</h3>
+          <p>সঠিক রঙের জন্য ICC কালার প্রোফাইল রাখতে পারেন, আর EXIF ওরিয়েন্টেশন 2–8 বেক করে দিলে ছবি কখনো উল্টো বা বাঁকা দেখাবে না।</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg></div>
+          <h3>ওয়াটারমার্ক বিষয়ে স্বচ্ছতা</h3>
+          <p>লসলেস মেটাডেটা স্ক্রাবিং কী মুছে দেয় তা স্পষ্টভাবে জানায়—এবং মনে করিয়ে দেয় যে Google SynthID-এর মতো অদৃশ্য ওয়াটারমার্ক ছবির পিক্সেলেই থাকে।</p>
+        </article>
+      </div>
+    </div></section>
+
+    <section id="privacy" class="band"><div class="wrap">
+      <div class="split">
+        <div>
+          <p class="kicker">গোপনীয়তা আর্কিটেকচার</p>
+          <h2>কিছুই আপনার ডিভাইসের বাইরে যায় না</h2>
+          <p style="color:var(--muted);font-size:18px;margin:14px 0 0">TraceOff ওপেন সোর্স এবং সম্পূর্ণ যাচাইযোগ্য। ফাইল পরিষ্কার করার সময় ব্রাউজারের DevTools খুলে নিজেই দেখুন কোনো নেটওয়ার্ক রিকোয়েস্ট যায় না।</p>
+        </div>
+        <div>
+          <ul class="facts">
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>ফাইল এক্সটেনশনের ওপর ভরসা না করে ম্যাজিক-বাইট হেডার দেখে আসল ফরম্যাট শনাক্ত করা হয়।</span></li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>একটি আলাদা Web Worker লোকাল ব্রাউজার মেমোরিতে সব ফাইল প্রক্রিয়া করে।</span></li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>বাইনারি মার্কার ও চাঙ্ক স্ট্রিপিং ডিফল্টভাবে ছবির পিক্সেল ডেটা অক্ষুণ্ণ রাখে।</span></li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>স্ক্রাবিং শেষে স্বয়ংক্রিয় রি-ইনস্পেকশন করে বাকি ট্যাগ ও সাইজ সাশ্রয় দেখানো হয়।</span></li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>কোনো নেটওয়ার্ক রিকোয়েস্ট, কুকি, অ্যানালিটিক্স বা থার্ড-পার্টি টেলিমেট্রি নেই।</span></li>
+          </ul>
+          <div class="card" style="margin-block-start:26px">
+            <h3>কী মোছে ও কী মোছে না</h3>
+            <ul class="card-list">
+              <li><strong>লসলেসভাবে মোছে:</strong> EXIF, GPS, XMP, IPTC/Photoshop ট্যাগ, কমেন্ট, C2PA/JUMBF ম্যানিফেস্ট, AI প্রম্পট/ওয়ার্কফ্লো এবং PDF মেটাডেটা।</li>
+              <li><strong>লসলেসভাবে মোছা যায় না:</strong> Google SynthID-এর মতো অদৃশ্য পিক্সেল-লেভেল ওয়াটারমার্ক সরাসরি ছবির পিক্সেলে এমবেড করা থাকে।</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div></section>
+
+    <section id="formats" class="download"><div class="wrap">
+      <img class="app-icon" src="../assets/app-icon.png" alt="TraceOff" width="96" height="96">
+      <p class="kicker">সমর্থিত ফরম্যাট</p>
+      <h2 style="font-size:clamp(30px,4.4vw,46px)">সরাসরি ব্রাউজারে ব্যবহার করুন</h2>
+      <p class="lead">কোনো ইনস্টলেশন, অ্যাকাউন্ট বা আপলোড লিমিট ছাড়াই TraceOff চালু করুন। ডেস্কটপ ও মোবাইলে অফলাইনেও চলে।</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="../app/">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>ওয়েব অ্যাপ খুলুন (PWA)</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/tamzidpeace/traceoff">GitHub-এ দেখুন</a>
+      </div>
+      <div class="platforms">
+        <div class="platform">
+          <h3>JPEG</h3>
+          <p>ঐচ্ছিক ওরিয়েন্টেশন বেকিংসহ লসলেস মার্কার সেগমেন্ট স্ট্রিপিং।</p>
+          <p class="file">APP1 · APP11 (C2PA/JUMBF)<br>APP13 · COM · optional APP2</p>
+        </div>
+        <div class="platform">
+          <h3>PNG</h3>
+          <p>ছবির ডেটা বাইট-বাই-বাইট ঠিক রেখে মেটাডেটা চাঙ্ক মুছে দেয়।</p>
+          <p class="file">eXIf · caBX · tEXt · zTXt<br>iTXt · tIME · optional iCCP</p>
+        </div>
+        <div class="platform">
+          <h3>WebP</h3>
+          <p>RIFF মেটাডেটা চাঙ্ক মুছে ফ্ল্যাগ ও চাঙ্ক সাইজ ঠিক করে।</p>
+          <p class="file">EXIF · XMP · C2PA · JUMB<br>caBX · VP8X flags</p>
+        </div>
+        <div class="platform">
+          <h3>PDF</h3>
+          <p>এমবেডেড JPEG ইমেজ স্ট্রিমসহ ডিপ ডকুমেন্ট স্ক্রাব।</p>
+          <p class="file">Info · XMP · PieceInfo<br>Annotations · JPEG XObjects</p>
+        </div>
+        <div class="platform">
+          <h3>ওয়েব অ্যাপ (PWA)</h3>
+          <p>ডেস্কটপ, অ্যান্ড্রয়েড ও iOS-এর জন্য ইনস্টলযোগ্য অফলাইন অ্যাপ।</p>
+          <p class="file">tamzidpeace.github.io/traceoff/app/</p>
+        </div>
+      </div>
+    </div></section>
+
+    <section id="install"><div class="wrap">
+      <div class="section-head">
+        <p class="kicker">গাইড</p>
+        <h2>ব্যবহার ও যাচাই করার নিয়ম</h2>
+        <p>ব্রাউজারেই মুহূর্তে শুরু করুন, অফলাইনে ইনস্টল করুন অথবা নিজের কম্পিউটারে চালান।</p>
+      </div>
+      <div class="install">
+        <details open>
+          <summary>ব্রাউজারে ব্যবহার করুন</summary>
+          <ol>
+            <li>যেকোনো আধুনিক ব্রাউজারে <a href="../app/">tamzidpeace.github.io/traceoff/app/</a> খুলুন।</li>
+            <li>JPEG, PNG, WebP বা PDF ফাইল ড্র্যাগ ও ড্রপ করুন—অথবা সাথে সাথে পরীক্ষা করতে <strong>Try with Sample Photo</strong> ক্লিক করুন।</li>
+            <li>শনাক্তকৃত ট্যাগ দেখে ICC/ওরিয়েন্টেশন অপশন নির্বাচন করুন, <strong>Scrub</strong> চাপুন, <code>0</code> ট্যাগ নিশ্চিত করুন এবং একক ফাইল বা ZIP ডাউনলোড করুন।</li>
+          </ol>
+        </details>
+        <details>
+          <summary>অফলাইন PWA হিসেবে ইনস্টল করুন</summary>
+          <ol>
+            <li><strong>ডেস্কটপ (Chrome, Edge, Brave):</strong> অ্যাড্রেস বারের ইনস্টল আইকনে ক্লিক করে অফলাইন অ্যাপ হিসেবে যোগ করুন।</li>
+            <li><strong>অ্যান্ড্রয়েড:</strong> ব্রাউজার মেনু থেকে <strong>Install app</strong> বা <strong>Add to Home screen</strong> বেছে নিন।</li>
+            <li><strong>iOS Safari:</strong> <strong>Share</strong> বাটনে ট্যাপ করে <strong>Add to Home Screen</strong> নির্বাচন করুন।</li>
+          </ol>
+        </details>
+        <details>
+          <summary>আপলোড হচ্ছে না তা যাচাই করুন</summary>
+          <ol>
+            <li>TraceOff ওয়েব অ্যাপ খুলে ব্রাউজারের <strong>DevTools → Network</strong> ট্যাব চালু করুন।</li>
+            <li>রিকোয়েস্ট লগ ক্লিয়ার করুন, অথবা Wi-Fi বন্ধ করে / <strong>Offline</strong> মোড চালু করুন।</li>
+            <li>যেকোনো ছবি বা PDF স্ক্রাব করুন—দেখবেন কোনো ফাইল বাইরে পাঠানো হচ্ছে না।</li>
+          </ol>
+        </details>
+        <details>
+          <summary>লোকালে চালান / সেলফ-হোস্ট করুন</summary>
+          <p>রিপোজিটরি ক্লোন করে pnpm দিয়ে লোকাল Vite ডেভ সার্ভার চালু করুন:</p>
+          <pre><code>git clone https://github.com/tamzidpeace/traceoff.git
+cd traceoff
+pnpm install
+pnpm run dev</code></pre>
+        </details>
+      </div>
+    </div></section>
+
+    <section id="roadmap" class="band"><div class="wrap">
+      <div class="section-head">
+        <p class="kicker">রোডম্যাপ</p>
+        <h2>কী এসেছে ও সামনে কী আসছে</h2>
+      </div>
+      <ul class="road">
+        <li><span class="badge done">চালু</span><span>JPEG, PNG ও WebP-এর জন্য লসলেস বাইনারি স্ক্রাবিং এবং ডিপ PDF ও এমবেডেড JPEG XObject স্ক্রাবিং।</span></li>
+        <li><span class="badge done">চালু</span><span>AI মেটাডেটা ও C2PA/JUMBF Content Credentials শনাক্তকরণ ও লসলেস রিমুভাল (মাল্টি-সেগমেন্ট JPEG APP11 ও PNG caBX সহ)।</span></li>
+        <li><span class="badge done">চালু</span><span>স্বয়ংক্রিয় Before/After যাচাই ও নিরাপদ ব্যাচ ZIP এক্সপোর্টসহ অফলাইন-রেডি PWA।</span></li>
+        <li><span class="badge">পরিকল্পিত</span><span>HEIC ও AVIF ফাইল পরীক্ষা ও মেটাডেটা রিমুভাল।</span></li>
+        <li><span class="badge">পরিকল্পিত</span><span>TIFF ও SVG মেটাডেটা স্ক্রাবিং সাপোর্ট।</span></li>
+        <li><span class="badge">পরিকল্পিত</span><span>দ্রুত রাইট-ক্লিক স্ক্রাবিংয়ের জন্য CLI টুল ও ব্রাউজার এক্সটেনশন।</span></li>
+      </ul>
+    </div></section>
+  </main>
+
+  <footer><div class="wrap foot">
+    <p style="margin:0">TraceOff MIT লাইসেন্সে প্রকাশিত। নির্মাতা: Arafat Kamal।</p>
+    <nav aria-label="লিঙ্কসমূহ">
+      <a href="../app/">ওয়েব অ্যাপ</a>
+      <a href="https://github.com/tamzidpeace/traceoff">GitHub</a>
+      <a href="https://github.com/tamzidpeace/traceoff/blob/main/docs/USER_GUIDE.md">ব্যবহারকারীর গাইড</a>
+      <a href="https://github.com/tamzidpeace/traceoff/issues">সমস্যা জানান</a>
+      <a href="https://github.com/tamzidpeace/traceoff/blob/main/LICENSE">লাইসেন্স</a>
+    </nav>
+  </div></footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>
