@@ -9,6 +9,7 @@ export const SCRUB_MODE_LABELS: Record<ScrubMode, string> = {
 
 export const CATEGORY_LABELS: Record<MetadataCategory, string> = {
   location: 'Location & GPS',
+  ai: 'AI & Content Credentials',
   device: 'Device & Camera',
   author: 'Author & Software',
   dates: 'Timestamps',

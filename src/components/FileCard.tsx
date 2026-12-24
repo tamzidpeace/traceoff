@@ -28,12 +28,24 @@ export interface FileCardProps {
 function getRiskBadge(report: MetadataReport) {
   if (report.riskLevel === 'high') {
     return {
-      label: report.hasGps ? 'High Risk (GPS + Device)' : 'High Risk',
+      label:
+        report.hasGps && report.hasAiMetadata
+          ? 'High Risk (GPS + AI)'
+          : report.hasGps
+            ? 'High Risk (GPS + Device)'
+            : 'High Risk',
       className:
         'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300',
     };
   }
   if (report.riskLevel === 'medium') {
+    if (report.hasAiMetadata) {
+      return {
+        label: 'AI Metadata Found',
+        className:
+          'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300',
+      };
+    }
     return {
       label: 'Metadata Found',
       className:
@@ -50,6 +62,8 @@ function getRiskBadge(report: MetadataReport) {
 function summarizeCategories(report: MetadataReport): string[] {
   const summary: string[] = [];
   if (report.hasGps) summary.push('GPS');
+  const aiCount = report.fields.filter((f) => f.category === 'ai').length;
+  if (aiCount > 0) summary.push(`AI / C2PA (${aiCount})`);
   const deviceCount = report.fields.filter((f) => f.category === 'device').length;
   if (deviceCount > 0) summary.push(`Camera/Device (${deviceCount})`);
   const authorCount = report.fields.filter((f) => f.category === 'author').length;

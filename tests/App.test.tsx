@@ -25,6 +25,7 @@ function makeJpegReport(overrides: Partial<MetadataReport> = {}): MetadataReport
     format: 'jpeg',
     riskLevel: 'high',
     hasGps: true,
+    hasAiMetadata: false,
     orientation: 1,
     hasIccProfile: true,
     isSignedPdf: false,
@@ -69,6 +70,7 @@ function makeCleanReport(format: MetadataReport['format'] = 'jpeg'): MetadataRep
     format,
     riskLevel: 'clean',
     hasGps: false,
+    hasAiMetadata: false,
     orientation: null,
     hasIccProfile: true,
     isSignedPdf: false,
@@ -291,6 +293,7 @@ describe('TraceOff App UI', () => {
       format: 'pdf',
       riskLevel: 'medium',
       hasGps: false,
+      hasAiMetadata: false,
       orientation: null,
       hasIccProfile: false,
       isSignedPdf: true,
@@ -608,6 +611,7 @@ describe('TraceOff App UI', () => {
       format: 'pdf',
       riskLevel: 'medium',
       hasGps: false,
+      hasAiMetadata: false,
       orientation: null,
       hasIccProfile: false,
       isSignedPdf: true,
@@ -728,6 +732,7 @@ describe('TraceOff App UI', () => {
       format: 'pdf',
       riskLevel: 'medium',
       hasGps: false,
+      hasAiMetadata: false,
       orientation: null,
       hasIccProfile: false,
       isSignedPdf: true,
@@ -807,5 +812,69 @@ describe('TraceOff App UI', () => {
     expect(revokedUrls).toContain(createdUrls[1]);
     expect(screen.queryByAltText('corrupt.jpg preview')).not.toBeInTheDocument();
     expect(screen.queryByAltText('disguised.jpg preview')).not.toBeInTheDocument();
+  });
+
+  it('displays AI Metadata Found badge, AI / C2PA chip, SynthID notice, and scrubs cleanly', async () => {
+    const aiReport: MetadataReport = {
+      format: 'jpeg',
+      riskLevel: 'medium',
+      hasGps: false,
+      hasAiMetadata: true,
+      orientation: null,
+      hasIccProfile: false,
+      isSignedPdf: false,
+      embeddedImageWithMetaCount: 0,
+      totalTags: 2,
+      fields: [
+        {
+          key: 'c2pa:manifest',
+          label: 'C2PA Content Credentials',
+          value: '4 manifests (35.4 KB) in JPEG APP11',
+          category: 'ai',
+          sensitive: true,
+        },
+        {
+          key: 'c2pa:action',
+          label: 'C2PA Action',
+          value: 'c2pa.created — Created by Google Generative AI.',
+          category: 'ai',
+          sensitive: true,
+        },
+      ],
+    };
+
+    mockInspect.mockResolvedValueOnce(aiReport);
+    mockScrub.mockResolvedValueOnce({
+      format: 'jpeg',
+      cleanBytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+      mode: 'lossless',
+      before: aiReport,
+      after: makeCleanReport('jpeg'),
+      originalSize: 2070881,
+      cleanSize: 2034670,
+      warnings: [],
+    });
+
+    const { container } = render(<App />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [createTestFile('gemini.jpeg', 'image/jpeg', 'jpeg-c2pa')] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('gemini.jpeg')).toBeInTheDocument();
+      expect(screen.getByText('AI Metadata Found')).toBeInTheDocument();
+      expect(screen.getByText('AI / C2PA (2)')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Inspect Metadata/i }));
+    expect(screen.getByText(/AI & Content Credentials \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Google SynthID/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Scrub$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Verified Clean: 0 tracking tags remaining')).toBeInTheDocument();
+    });
   });
 });

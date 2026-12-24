@@ -1,4 +1,4 @@
-import { CheckCircle2, Lock, MapPin } from 'lucide-react';
+import { CheckCircle2, Lock, MapPin, Sparkles } from 'lucide-react';
 import type { MetadataCategory, MetadataField, MetadataReport, ScrubResult } from '../core/types';
 import { CATEGORY_LABELS } from '../utils/format';
 
@@ -9,6 +9,7 @@ export interface MetadataDrawerProps {
 
 const CATEGORY_ORDER: MetadataCategory[] = [
   'location',
+  'ai',
   'device',
   'author',
   'dates',
@@ -54,6 +55,17 @@ export function MetadataDrawer({ before, result }: MetadataDrawerProps) {
           </span>
         )}
       </div>
+
+      {before.hasAiMetadata && (
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] text-violet-800 dark:text-violet-200">
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden="true" />
+          <span>
+            C2PA Content Credentials and AI metadata tags are stripped losslessly. Invisible
+            pixel-level watermarks (such as Google SynthID) live inside pixel data and cannot be
+            removed by lossless metadata scrubbing.
+          </span>
+        </div>
+      )}
 
       {before.fields.length === 0 ? (
         <p className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">

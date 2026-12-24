@@ -1,13 +1,15 @@
 import exifr from 'exifr';
 import { unzlibSync } from 'fflate';
 import type { MetadataField, MetadataReport } from '../types';
+import { inspectJumbfBytes, reassembleJpegApp11Jumbf } from './c2pa';
 import {
-  classifyMetadataKey,
+  classifyMetadataField,
   computeRiskLevel,
   deduplicateFields,
   extractXmpFields,
   formatMetadataValue,
   formatTagLabel,
+  hasAiMetadataField,
   hasGpsField,
 } from './shared';
 
@@ -65,18 +67,24 @@ function extractExifrFields(
   hasGps: boolean;
   orientation: number | null;
   hasIccProfile: boolean;
+  hasIptc: boolean;
 } {
   const fields: MetadataField[] = [];
   let hasGps = false;
   let orientation: number | null = null;
   let hasIccProfile = false;
+  let hasIptc = false;
 
   if (!parsed || typeof parsed !== 'object') {
-    return { fields, hasGps, orientation, hasIccProfile };
+    return { fields, hasGps, orientation, hasIccProfile, hasIptc };
   }
 
   if (parsed.icc && typeof parsed.icc === 'object' && Object.keys(parsed.icc).length > 0) {
     hasIccProfile = true;
+  }
+
+  if (parsed.iptc && typeof parsed.iptc === 'object' && Object.keys(parsed.iptc).length > 0) {
+    hasIptc = true;
   }
 
   const ifd0 = parsed.ifd0 as Record<string, unknown> | undefined;
@@ -116,7 +124,7 @@ function extractExifrFields(
         continue;
       }
 
-      const { category, sensitive } = classifyMetadataKey(key);
+      const { category, sensitive } = classifyMetadataField(key, formatted);
       fields.push({
         key,
         label: formatTagLabel(key),
@@ -135,7 +143,7 @@ function extractExifrFields(
       for (const [key, rawValue] of Object.entries(parsed.xmp as Record<string, unknown>)) {
         const formatted = formatMetadataValue(rawValue);
         if (!formatted) continue;
-        const { category, sensitive } = classifyMetadataKey(key);
+        const { category, sensitive } = classifyMetadataField(key, formatted);
         fields.push({
           key: `xmp:${key}`,
           label: `XMP ${formatTagLabel(key)}`,
@@ -147,7 +155,7 @@ function extractExifrFields(
     }
   }
 
-  return { fields, hasGps, orientation, hasIccProfile };
+  return { fields, hasGps, orientation, hasIccProfile, hasIptc };
 }
 
 function startsWithAscii(bytes: Uint8Array, offset: number, text: string): boolean {
@@ -158,12 +166,24 @@ function startsWithAscii(bytes: Uint8Array, offset: number, text: string): boole
   return true;
 }
 
-function scanJpegMarkersFallback(bytes: Uint8Array): {
+const EXTENDED_XMP_PREFIX = 'http://ns.adobe.com/xmp/extension/\0';
+const MAX_EXTENDED_XMP_BYTES = 16 * 1024 * 1024;
+
+function scanJpegMarkersFallback(
+  bytes: Uint8Array,
+  hasExifrIptc: boolean
+): {
   fields: MetadataField[];
   hasIccProfile: boolean;
 } {
   const fields: MetadataField[] = [];
   let hasIccProfile = false;
+  const app11Payloads: Uint8Array[] = [];
+  const extXmpGroups = new Map<
+    string,
+    { totalLength: number; chunks: Array<{ offset: number; data: Uint8Array }> }
+  >();
+  let app13Bytes = 0;
 
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
     return { fields, hasIccProfile };
@@ -199,25 +219,133 @@ function scanJpegMarkersFallback(bytes: Uint8Array): {
     const payloadEnd = offset + segLen;
     const payload = bytes.subarray(payloadStart, payloadEnd);
 
-    if (marker === 0xe2 && startsWithAscii(payload, 0, 'ICC_PROFILE\0')) {
-      hasIccProfile = true;
+    if (marker === 0xe2) {
+      if (startsWithAscii(payload, 0, 'ICC_PROFILE\0')) {
+        hasIccProfile = true;
+      } else {
+        fields.push({
+          key: 'jpeg:app2',
+          label: 'JPEG APP2 Segment',
+          value: `${payload.length} bytes`,
+          category: 'other',
+          sensitive: true,
+        });
+      }
     } else if (marker === 0xe1 && startsWithAscii(payload, 0, 'http://ns.adobe.com/xap/1.0/\0')) {
       const xml = utf8Decoder.decode(payload.subarray(29)).replace(/\0+$/, '');
       fields.push(...extractXmpFields(xml));
+    } else if (marker === 0xe1 && startsWithAscii(payload, 0, EXTENDED_XMP_PREFIX)) {
+      const headerEnd = EXTENDED_XMP_PREFIX.length + 32 + 4 + 4;
+      if (payload.length >= headerEnd) {
+        const guid = latin1Decoder.decode(
+          payload.subarray(EXTENDED_XMP_PREFIX.length, EXTENDED_XMP_PREFIX.length + 32)
+        );
+        const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+        const totalLength = dv.getUint32(EXTENDED_XMP_PREFIX.length + 32, false);
+        const chunkOffset = dv.getUint32(EXTENDED_XMP_PREFIX.length + 36, false);
+        const chunkData = payload.subarray(headerEnd);
+        if (
+          totalLength > 0 &&
+          totalLength <= MAX_EXTENDED_XMP_BYTES &&
+          chunkOffset <= totalLength &&
+          chunkOffset + chunkData.length <= totalLength
+        ) {
+          let group = extXmpGroups.get(guid);
+          if (!group) {
+            group = { totalLength, chunks: [] };
+            extXmpGroups.set(guid, group);
+          }
+          if (group.totalLength === totalLength) {
+            group.chunks.push({ offset: chunkOffset, data: chunkData });
+          }
+        }
+      }
+    } else if (marker === 0xeb) {
+      app11Payloads.push(payload);
+    } else if (marker === 0xed) {
+      app13Bytes += payload.length;
+    } else if (
+      (marker >= 0xe3 && marker <= 0xea) ||
+      marker === 0xec ||
+      marker === 0xef
+    ) {
+      const appNum = marker - 0xe0;
+      fields.push({
+        key: `jpeg:app${appNum}`,
+        label: `JPEG APP${appNum} Segment`,
+        value: `${payload.length} bytes`,
+        category: 'other',
+        sensitive: true,
+      });
     } else if (marker === 0xfe) {
       const comment = utf8Decoder.decode(payload).replace(/\0+$/, '').trim();
       if (comment) {
+        const { category, sensitive } = classifyMetadataField('Comment', comment);
         fields.push({
           key: 'Comment',
           label: 'JPEG Comment',
           value: comment,
-          category: 'other',
-          sensitive: true,
+          category,
+          sensitive,
         });
       }
     }
 
     offset = payloadEnd;
+  }
+
+  // Reassemble ExtendedXMP packets
+  for (const group of extXmpGroups.values()) {
+    const assembled = new Uint8Array(group.totalLength);
+    let wroteAny = false;
+    for (const chunk of group.chunks) {
+      assembled.set(chunk.data, chunk.offset);
+      wroteAny = true;
+    }
+    if (wroteAny) {
+      const xml = utf8Decoder.decode(assembled).replace(/\0+$/, '');
+      if (xml.trim()) {
+        fields.push(...extractXmpFields(xml));
+      }
+    }
+  }
+
+  // Reassemble and inspect JPEG XT APP11 JUMBF / C2PA packets
+  if (app11Payloads.length > 0) {
+    const { jumbfBoxes, otherApp11Payloads } = reassembleJpegApp11Jumbf(app11Payloads);
+    for (const box of jumbfBoxes) {
+      const jumbfFields = inspectJumbfBytes(box, 'JPEG APP11');
+      if (jumbfFields.length > 0) {
+        fields.push(...jumbfFields);
+      } else {
+        fields.push({
+          key: 'jpeg:app11',
+          label: 'JPEG APP11 Segment',
+          value: `${box.length} bytes`,
+          category: 'other',
+          sensitive: true,
+        });
+      }
+    }
+    for (const other of otherApp11Payloads) {
+      fields.push({
+        key: 'jpeg:app11',
+        label: 'JPEG APP11 Segment',
+        value: `${other.length} bytes`,
+        category: 'other',
+        sensitive: true,
+      });
+    }
+  }
+
+  if (app13Bytes > 0 && !hasExifrIptc) {
+    fields.push({
+      key: 'jpeg:app13',
+      label: 'IPTC / Photoshop Segment',
+      value: `${app13Bytes} bytes`,
+      category: 'other',
+      sensitive: true,
+    });
   }
 
   return { fields, hasIccProfile };
@@ -302,6 +430,8 @@ async function scanPngChunksFallback(bytes: Uint8Array): Promise<{
 
     if (type === 'iCCP') {
       hasIccProfile = true;
+    } else if (type === 'caBX') {
+      fields.push(...inspectJumbfBytes(data, 'PNG caBX'));
     } else if (type === 'eXIf') {
       const exifParsed = await parseRawExifChunk(data, 'eXIf');
       fields.push(...exifParsed.fields);
@@ -315,7 +445,7 @@ async function scanPngChunksFallback(bytes: Uint8Array): Promise<{
         const key = latin1Decoder.decode(data.subarray(0, nul));
         const val = latin1Decoder.decode(data.subarray(nul + 1)).trim();
         if (val) {
-          const { category, sensitive } = classifyMetadataKey(key);
+          const { category, sensitive } = classifyMetadataField(key, val);
           fields.push({
             key,
             label: formatTagLabel(key),
@@ -339,7 +469,7 @@ async function scanPngChunksFallback(bytes: Uint8Array): Promise<{
           }
         }
         if (val) {
-          const { category, sensitive } = classifyMetadataKey(key);
+          const { category, sensitive } = classifyMetadataField(key, val);
           fields.push({
             key,
             label: formatTagLabel(key),
@@ -372,7 +502,7 @@ async function scanPngChunksFallback(bytes: Uint8Array): Promise<{
           if (key === 'XML:com.adobe.xmp' && text) {
             fields.push(...extractXmpFields(text));
           } else if (text) {
-            const { category, sensitive } = classifyMetadataKey(key);
+            const { category, sensitive } = classifyMetadataField(key, text);
             fields.push({
               key,
               label: formatTagLabel(key),
@@ -451,6 +581,8 @@ async function inspectWebp(bytes: Uint8Array): Promise<{
     } else if (fourcc === 'XMP ') {
       const xml = utf8Decoder.decode(payload).replace(/\0+$/, '');
       fields.push(...extractXmpFields(xml));
+    } else if (fourcc === 'C2PA' || fourcc === 'JUMB' || fourcc === 'caBX') {
+      fields.push(...inspectJumbfBytes(payload, `WebP ${fourcc}`));
     }
 
     const paddedSize = (size + 1) & ~1;
@@ -473,6 +605,7 @@ export async function inspectImage(
   let hasGps = false;
   let orientation: number | null = null;
   let hasIccProfile = false;
+  let hasExifrIptc = false;
 
   if (format === 'webp') {
     const webp = await inspectWebp(bytes);
@@ -490,12 +623,13 @@ export async function inspectImage(
       hasGps = extracted.hasGps;
       orientation = extracted.orientation;
       hasIccProfile = extracted.hasIccProfile;
+      hasExifrIptc = extracted.hasIptc;
     } catch {
       // Fallback chunk/marker scanner still runs below
     }
 
     if (format === 'jpeg') {
-      const jpegFallback = scanJpegMarkersFallback(bytes);
+      const jpegFallback = scanJpegMarkersFallback(bytes, hasExifrIptc);
       allFields.push(...jpegFallback.fields);
       hasIccProfile = hasIccProfile || jpegFallback.hasIccProfile;
     } else if (format === 'png') {
@@ -511,12 +645,14 @@ export async function inspectImage(
 
   const fields = deduplicateFields(allFields);
   hasGps = hasGps || hasGpsField(fields);
+  const hasAiMetadata = hasAiMetadataField(fields);
   const totalTags = fields.length;
 
   return {
     format,
     riskLevel: computeRiskLevel(hasGps, totalTags),
     hasGps,
+    hasAiMetadata,
     orientation,
     hasIccProfile,
     isSignedPdf: false,

@@ -1,5 +1,5 @@
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
-const STRIPPED_PNG_CHUNKS = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME']);
+const STRIPPED_PNG_CHUNKS = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME', 'caBX']);
 const asciiDecoder = new TextDecoder('latin1');
 
 function concatChunks(chunks: readonly Uint8Array[]): Uint8Array {
@@ -14,7 +14,7 @@ function concatChunks(chunks: readonly Uint8Array[]): Uint8Array {
 }
 
 /**
- * Losslessly strip metadata chunks (`eXIf`, `tEXt`, `zTXt`, `iTXt`, `tIME`, and
+ * Losslessly strip metadata chunks (`eXIf`, `tEXt`, `zTXt`, `iTXt`, `tIME`, `caBX`, and
  * optionally `iCCP`) from a PNG while keeping `IHDR`, `IDAT`, `IEND`, and rendering chunks byte-identical.
  */
 export function scrubPngLossless(

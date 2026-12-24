@@ -6,6 +6,7 @@ import { scrubWebpLossless } from '../src/core/scrubbers/webpScrubber';
 import { bakeOrientedImageCanvas } from '../src/core/scrubbers/canvasFallback';
 import {
   buildJpegWithExif,
+  buildMinimalC2paJumbf,
   buildMinimalExifTiff,
   buildPngWithMeta,
   buildWebpWithMeta,
@@ -288,6 +289,26 @@ describe('scrubPngLossless', () => {
     badChunk[8] = 0x10; // IHDR length huge
     expect(() => scrubPngLossless(badChunk, { preserveIcc: true })).toThrow(/truncat|length|bound/i);
   });
+
+  it('strips PNG caBX (C2PA) chunks while keeping IDAT byte-identical', async () => {
+    const png = buildPngWithMeta({
+      cabx: buildMinimalC2paJumbf(),
+      text: { parameters: 'Steps: 25, Sampler: DPM++ 2M' },
+      iccp: true,
+    });
+    const origIdat = parsePngChunks(png).find((c) => c.type === 'IDAT')!;
+
+    const cleaned = scrubPngLossless(png, { preserveIcc: true });
+    const cleanChunks = parsePngChunks(cleaned);
+    expect(cleanChunks.map((c) => c.type)).toEqual(['IHDR', 'iCCP', 'IDAT', 'IEND']);
+    expect(cleanChunks.find((c) => c.type === 'IDAT')!.data).toEqual(origIdat.data);
+
+    const report = await inspectImage(cleaned, 'png');
+    expect(report.totalTags).toBe(0);
+    expect(report.hasAiMetadata).toBe(false);
+    expect(report.hasIccProfile).toBe(true);
+    expect(report.riskLevel).toBe('clean');
+  });
 });
 
 describe('scrubWebpLossless', () => {
@@ -388,6 +409,23 @@ describe('scrubWebpLossless', () => {
     const valid = buildWebpWithMeta({ exif: buildMinimalExifTiff({ make: 'Fuji' }) });
     const truncated = valid.subarray(0, valid.length - 6);
     expect(() => scrubWebpLossless(truncated, { preserveIcc: false })).toThrow(/truncat|size|bound/i);
+  });
+
+  it('strips WebP C2PA chunk and updates RIFF size cleanly', async () => {
+    const webp = buildWebpWithMeta({ c2pa: buildMinimalC2paJumbf(), iccp: true });
+    const origVp8l = parseWebpChunks(webp).chunks.find((c) => c.fourcc === 'VP8L')!;
+
+    const cleaned = scrubWebpLossless(webp, { preserveIcc: true });
+    const parsed = parseWebpChunks(cleaned);
+    expect(parsed.riffSize).toBe(cleaned.length - 8);
+    expect(parsed.chunks.map((c) => c.fourcc)).toEqual(['VP8X', 'ICCP', 'VP8L']);
+    expect(parsed.chunks.find((c) => c.fourcc === 'VP8L')!.data).toEqual(origVp8l.data);
+
+    const report = await inspectImage(cleaned, 'webp');
+    expect(report.totalTags).toBe(0);
+    expect(report.hasAiMetadata).toBe(false);
+    expect(report.hasIccProfile).toBe(true);
+    expect(report.riskLevel).toBe('clean');
   });
 });
 
